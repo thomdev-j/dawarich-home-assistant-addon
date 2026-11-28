@@ -6,8 +6,12 @@ ARG BASHIO_VERSION="0.16.2"
 ARG BUILD_ARCH
 
 # System packages: Redis, PG prerequisites
+#
+# curl is listed explicitly: Dawarich 1.23.0 moved it into its build stage, so
+# the image no longer ships it. This file fetches the PGDG key, s6-overlay and
+# bashio with it, and bashio itself calls the Supervisor API through curl.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    xz-utils jq redis-server gnupg lsb-release nginx \
+    curl xz-utils jq redis-server gnupg lsb-release nginx \
     && rm -rf /var/lib/apt/lists/*
 
 # PostgreSQL 17 + PostGIS from PGDG

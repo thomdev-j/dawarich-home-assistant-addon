@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.15.3-2
+## 1.24.0-1
+
+- Upgrade base image to Dawarich [1.16.0](https://github.com/Freika/dawarich/releases/tag/1.16.0), [1.17.0](https://github.com/Freika/dawarich/releases/tag/1.17.0), [1.18.0](https://github.com/Freika/dawarich/releases/tag/1.18.0), [1.18.1](https://github.com/Freika/dawarich/releases/tag/1.18.1), [1.19.0](https://github.com/Freika/dawarich/releases/tag/1.19.0), [1.20.0](https://github.com/Freika/dawarich/releases/tag/1.20.0), [1.20.1](https://github.com/Freika/dawarich/releases/tag/1.20.1), [1.21.0](https://github.com/Freika/dawarich/releases/tag/1.21.0), [1.22.0](https://github.com/Freika/dawarich/releases/tag/1.22.0), [1.23.0](https://github.com/Freika/dawarich/releases/tag/1.23.0) and [1.24.0](https://github.com/Freika/dawarich/releases/tag/1.24.0). Highlights: Stats and Insights merged into one page, achievements, a Home with automatic trip detection, geofence webhooks, local times in the Timeline, and about half the idle memory. Dawarich now runs on Ruby 4.0
+- **Your points are kept as they are.** Tested by updating a 1.15.3-2 install holding about 30,000 points from every upload path (API, Overland, OwnTracks, GPX and GeoJSON imports, the HA tracker) for two users: all 58 migrations ran in seconds and every point came through unchanged, along with accounts, API keys, import files, places, trips and confirmed visits
+- **Background jobs tidy up after the first start.** Let them finish. Automatically suggested visits are detected again across your whole history, while confirmed visits stay. Areas also become Places, and missing speeds and country links are filled in. A Place tagged "home" becomes your Home, and Dawarich then starts finding trips around it and notifies you about them. To prevent that, turn off "Find trips automatically" in Settings → General → Features
+- Fix the update failing to build: Dawarich 1.23 removed `curl` from its image, and the app installs it again for s6-overlay, bashio and the HA tracker
+- Fix tracks and points missing from the map in the Home Assistant sidebar: Dawarich 1.23 builds its map tile URLs differently, and those requests skipped the ingress path
+- Fix umlauts and other non-ASCII characters showing as "BÃ¼ro" in the Home Assistant sidebar. Home Assistant's ingress drops the page's character set, so the app now declares UTF-8 in the page itself
+- Background jobs keep running in their own Sidekiq process. Upstream's new embedded mode is not used, so the app config needs no changes
 
 - Fix the map disappearing in the Home Assistant sidebar: the new vendored MapLibre module's importmap URL missed the ingress prefix, so browsers requested it from Home Assistant and refused its response as JavaScript
 - Rewrite the MapLibre module URL through ingress; its shared module and worker resolve relative to that URL. This also restores the MapLibre imports used by Video Studio and Poster Studio

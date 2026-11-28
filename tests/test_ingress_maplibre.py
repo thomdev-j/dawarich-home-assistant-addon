@@ -46,7 +46,15 @@ class MapLibreIngressTest(unittest.TestCase):
                           ('application/javascript', 'text/javascript'))
 
     def test_relative_shared_module_and_worker_are_javascript(self):
-        for filename in ('maplibre-gl-shared.mjs', 'maplibre-gl-worker.mjs'):
+        # Read the sibling modules from the entrypoint instead of hardcoding them:
+        # MapLibre 6.4 split out maplibre-gl-shared.mjs, 6.16 only loads a worker.
+        with self.fetch(self.module_url) as response:
+            source = response.read().decode('utf-8', 'replace')
+        siblings = sorted(name for name in set(re.findall(r'maplibre-gl-[a-z]+\.mjs', source))
+                          if not name.endswith('-dev.mjs'))
+        self.assertIn('maplibre-gl-worker.mjs', siblings,
+                      'MapLibre entrypoint no longer references its worker module')
+        for filename in siblings:
             with self.subTest(module=filename):
                 url = urllib.parse.urljoin(self.module_url, filename)
                 with self.fetch(url) as response:

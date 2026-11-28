@@ -94,6 +94,13 @@ http {
             sub_filter_types text/html text/css application/javascript text/javascript application/json;
             sub_filter_once off;
 
+            # Declare the encoding inside the page. Home Assistant's ingress proxy
+            # forwards Content-Type without its charset parameter, and Dawarich's
+            # layouts carry no <meta charset>, so browsers fell back to
+            # windows-1252 and showed "BÃ¼ro" for "Büro" in the sidebar. A meta
+            # charset only counts within the first 1024 bytes; <head> is at ~90.
+            sub_filter '<head>' '<head><meta charset="utf-8">';
+
             # HTML attributes (covers <link>, <script>, <a>, <img>, <form>, etc.)
             sub_filter 'href="/' 'href="INGRESS_PATH/';
             sub_filter "href='/" "href='INGRESS_PATH/";
@@ -126,6 +133,12 @@ http {
             # to attach the API key.
             sub_filter '"/api/v1/tiles/' '"INGRESS_PATH/api/v1/tiles/';
             sub_filter "'/api/v1/tiles/" "'INGRESS_PATH/api/v1/tiles/";
+            # Dawarich 1.23 builds these URLs as template literals instead
+            # (base_layer.js, trip_maplibre_preview_controller.js), so the
+            # backtick form needs the same rewrite or every track and point
+            # tile goes to Home Assistant and comes back 404. The tile-version
+            # prefix in base_layer.js is rewritten with it, so it still matches.
+            sub_filter '`/api/v1/tiles/' '`INGRESS_PATH/api/v1/tiles/';
 
             # CSS url() references
             sub_filter 'url(/' 'url(INGRESS_PATH/';
