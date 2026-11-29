@@ -45,7 +45,7 @@ host is short on memory.
 Roughly, on a Raspberry Pi 4 with 4 GB:
 
 ```yaml
-web_concurrency: 1
+web_concurrency: 0
 web_threads: 3
 embedded_sidekiq: true
 postgres_jit: false
@@ -58,9 +58,9 @@ On a 2 GB host, keep `background_processing_concurrency: 1` as well.
 
 | Option | Default | Description |
 |---|---|---|
-| `web_concurrency` | `2` | Puma worker **processes** (0-16). Each one is a separate copy of the app with its own Ruby heap, so this is the single biggest memory knob. Ruby runs bytecode on one core per process, so `2` uses two cores for the UI; `1` gives that up to save a heap. |
-| `web_threads` | `5` | Request threads **per worker** (1-16). Threads share one heap and are cheap, and they still overlap while waiting on the database — which is most of what this app does. Lowering this is rarely necessary. |
-| `embedded_sidekiq` | `false` | Run the background workers inside the web process instead of a separate Sidekiq service. Removes a whole Ruby VM (~150 MB). Costs a little isolation: a runaway job now shares the web process. Upstream sizes the database connection pool from `RAILS_MAX_THREADS`, so while this is on the Sidekiq threads are added to `web_threads` for that value. |
+| `web_concurrency` | `2` | Puma worker **processes** (0-16). Each one is a separate copy of the app with its own Ruby heap, so this is the single biggest memory knob. Ruby runs bytecode on one core per process, so `2` uses two cores for the UI; `1` gives that up to save a heap. `0` runs the app in a single process, without Puma's separate master: with `embedded_sidekiq` on, that measured about 130 MB less than `1`. A crash then restarts the whole web service instead of one worker. |
+| `web_threads` | `5` | Request threads **per worker** (1-16). Threads share one heap and are cheap, and they still overlap while waiting on the database — which is most of what this app does. Lowering this is rarely necessary. Changing it also sets the web process's database pool to the same size (otherwise 10). |
+| `embedded_sidekiq` | `false` | Run the background workers inside the web process instead of a separate Sidekiq service. Removes a whole Ruby VM (~150 MB). Costs a little isolation: a runaway job now shares the web process. Every Puma worker runs its own `background_processing_concurrency` job threads, so with `web_concurrency: 2` there are two sets. Upstream sizes both Puma's threads and the database pool from one variable, so while this is on each worker gets `web_threads` + `background_processing_concurrency` of both. |
 | `postgres_jit` | `true` | Let PostgreSQL compile expressions with LLVM. PostgreSQL 17 starts compiling once a plan is estimated to cost more than 100000 units, and the hourly stats jobs cross that threshold — the compilation itself allocates hundreds of MB for a moment on ARM. Set `false` on hosts where those spikes cause swapping. |
 | `postgres_parallel_workers` | `2` | Parallel workers a single query may use (0-8). Each one gets its own `work_mem`, so peak memory multiplies. `0` disables parallel query entirely; stats jobs get slower but stop spiking. |
 | `postgres_shared_buffers_mb` | `256` | PostgreSQL's page cache, in MB (16-4096). This is reserved from the moment the app starts. |

@@ -40,5 +40,10 @@ fi
 
 cd /var/app
 
+# RAILS_MAX_THREADS sizes the web process (see init-dawarich.sh). Unset here, the
+# standalone worker keeps the pool of 10 upstream database.yml has always given
+# it, whatever web_threads is.
+unset RAILS_MAX_THREADS
+
 CONCURRENCY=$(cat /var/run/s6/container_environment/BACKGROUND_PROCESSING_CONCURRENCY)
 exec bundle exec sidekiq -c "${CONCURRENCY:-5}"

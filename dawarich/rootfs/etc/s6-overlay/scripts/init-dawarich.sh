@@ -31,38 +31,32 @@ printf '%s' "$(bashio::config 'application_hosts')" > /var/run/s6/container_envi
 printf '%s' "$(bashio::config 'background_processing_concurrency')" > /var/run/s6/container_environment/BACKGROUND_PROCESSING_CONCURRENCY
 
 # --- Resource tuning ---
-# Every default below reproduces what the add-on hardcoded before these options
-# existed, so an unchanged configuration starts the same number of processes and
-# passes PostgreSQL the same flags.
+# Every default below reproduces what the add-on did before these options
+# existed: the same processes, the same PostgreSQL flags and the same database
+# pool.
 WEB_CONCURRENCY="$(bashio::config 'web_concurrency' '2')"
 SIDEKIQ_EMBEDDED="$(bashio::config 'embedded_sidekiq' 'false')"
 WEB_THREADS="$(bashio::config 'web_threads' '5')"
 
-# Upstream config/database.yml sizes the ActiveRecord pool from RAILS_MAX_THREADS,
-# and Puma reads that same variable for its thread count. Embedded Sidekiq threads
-# draw from the same pool, so with both running the pool has to cover the sum or
-# requests start failing with ActiveRecord::ConnectionTimeoutError as soon as the
-# queue has work. Puma therefore also ends up with the sum; the two counts cannot
+# Puma reads RAILS_MAX_THREADS for its thread count (5 when unset), and upstream
+# config/database.yml sizes the ActiveRecord pool from the same variable (10
+# when unset). The add-on never set it, so every Rails process has had a pool of
+# 10. Writing the default of 5 would halve that pool for everyone, and Sidekiq
+# runs up to 20 threads. So the variable is set only once one of the two options
+# that need it moves off its default, and svc-sidekiq drops it again.
+#
+# Embedded Sidekiq threads draw from the web process's pool, so with them on the
+# value covers both. Puma then runs that many threads too; the two counts cannot
 # be decoupled without patching the image.
-RAILS_MAX_THREADS_VALUE="$WEB_THREADS"
 if [ "$SIDEKIQ_EMBEDDED" = "true" ]; then
-  RAILS_MAX_THREADS_VALUE=$(( WEB_THREADS + $(bashio::config 'background_processing_concurrency' '5') ))
-fi
-
-# Upstream starts the embedded workers from Puma's before_worker_boot hook, which
-# only fires in cluster mode. With web_concurrency 0 Puma runs a single process,
-# the hook never runs, and nothing complains: the UI stays up and background jobs
-# silently never execute. Sidekiq jobs are also the only thing that reads the new
-# position data into tracks and visits, so the failure looks like the tracker.
-if [ "$SIDEKIQ_EMBEDDED" = "true" ] && [ "$WEB_CONCURRENCY" -lt 1 ] 2>/dev/null; then
-  bashio::log.warning "embedded_sidekiq runs inside a Puma worker, so web_concurrency 0 would never start it."
-  bashio::log.warning "Raising web_concurrency to 1."
-  WEB_CONCURRENCY=1
+  printf '%s' "$(( WEB_THREADS + $(bashio::config 'background_processing_concurrency' '5') ))" \
+    > /var/run/s6/container_environment/RAILS_MAX_THREADS
+elif [ "$WEB_THREADS" != "5" ]; then
+  printf '%s' "$WEB_THREADS" > /var/run/s6/container_environment/RAILS_MAX_THREADS
 fi
 
 printf '%s' "$WEB_CONCURRENCY"                                     > /var/run/s6/container_environment/WEB_CONCURRENCY
 printf '%s' "$SIDEKIQ_EMBEDDED"                                    > /var/run/s6/container_environment/SIDEKIQ_EMBEDDED
-printf '%s' "$RAILS_MAX_THREADS_VALUE"                             > /var/run/s6/container_environment/RAILS_MAX_THREADS
 printf '%s' "$(bashio::config 'postgres_jit' 'true')"               > /var/run/s6/container_environment/PG_JIT
 printf '%s' "$(bashio::config 'postgres_parallel_workers' '2')"     > /var/run/s6/container_environment/PG_PARALLEL_WORKERS
 printf '%s' "$(bashio::config 'postgres_shared_buffers_mb' '256')"  > /var/run/s6/container_environment/PG_SHARED_BUFFERS_MB
