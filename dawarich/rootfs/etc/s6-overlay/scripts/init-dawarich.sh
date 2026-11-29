@@ -36,6 +36,18 @@ printf '%s' "$(bashio::config 'background_processing_concurrency')" > /var/run/s
 # passes PostgreSQL the same flags.
 WEB_CONCURRENCY="$(bashio::config 'web_concurrency' '2')"
 SIDEKIQ_EMBEDDED="$(bashio::config 'embedded_sidekiq' 'false')"
+WEB_THREADS="$(bashio::config 'web_threads' '5')"
+
+# Upstream config/database.yml sizes the ActiveRecord pool from RAILS_MAX_THREADS,
+# and Puma reads that same variable for its thread count. Embedded Sidekiq threads
+# draw from the same pool, so with both running the pool has to cover the sum or
+# requests start failing with ActiveRecord::ConnectionTimeoutError as soon as the
+# queue has work. Puma therefore also ends up with the sum; the two counts cannot
+# be decoupled without patching the image.
+RAILS_MAX_THREADS_VALUE="$WEB_THREADS"
+if [ "$SIDEKIQ_EMBEDDED" = "true" ]; then
+  RAILS_MAX_THREADS_VALUE=$(( WEB_THREADS + $(bashio::config 'background_processing_concurrency' '5') ))
+fi
 
 # Upstream starts the embedded workers from Puma's before_worker_boot hook, which
 # only fires in cluster mode. With web_concurrency 0 Puma runs a single process,
@@ -50,7 +62,7 @@ fi
 
 printf '%s' "$WEB_CONCURRENCY"                                     > /var/run/s6/container_environment/WEB_CONCURRENCY
 printf '%s' "$SIDEKIQ_EMBEDDED"                                    > /var/run/s6/container_environment/SIDEKIQ_EMBEDDED
-printf '%s' "$(bashio::config 'web_threads' '5')"                  > /var/run/s6/container_environment/RAILS_MAX_THREADS
+printf '%s' "$RAILS_MAX_THREADS_VALUE"                             > /var/run/s6/container_environment/RAILS_MAX_THREADS
 printf '%s' "$(bashio::config 'postgres_jit' 'true')"               > /var/run/s6/container_environment/PG_JIT
 printf '%s' "$(bashio::config 'postgres_parallel_workers' '2')"     > /var/run/s6/container_environment/PG_PARALLEL_WORKERS
 printf '%s' "$(bashio::config 'postgres_shared_buffers_mb' '256')"  > /var/run/s6/container_environment/PG_SHARED_BUFFERS_MB
