@@ -30,6 +30,32 @@ printf '%s' "$(bashio::config 'time_zone')" > /var/run/s6/container_environment/
 printf '%s' "$(bashio::config 'application_hosts')" > /var/run/s6/container_environment/APPLICATION_HOSTS
 printf '%s' "$(bashio::config 'background_processing_concurrency')" > /var/run/s6/container_environment/BACKGROUND_PROCESSING_CONCURRENCY
 
+# --- Resource tuning ---
+# Every default below reproduces what the add-on hardcoded before these options
+# existed, so an unchanged configuration starts the same number of processes and
+# passes PostgreSQL the same flags.
+WEB_CONCURRENCY="$(bashio::config 'web_concurrency' '2')"
+SIDEKIQ_EMBEDDED="$(bashio::config 'embedded_sidekiq' 'false')"
+
+# Upstream starts the embedded workers from Puma's before_worker_boot hook, which
+# only fires in cluster mode. With web_concurrency 0 Puma runs a single process,
+# the hook never runs, and nothing complains: the UI stays up and background jobs
+# silently never execute. Sidekiq jobs are also the only thing that reads the new
+# position data into tracks and visits, so the failure looks like the tracker.
+if [ "$SIDEKIQ_EMBEDDED" = "true" ] && [ "$WEB_CONCURRENCY" -lt 1 ] 2>/dev/null; then
+  bashio::log.warning "embedded_sidekiq runs inside a Puma worker, so web_concurrency 0 would never start it."
+  bashio::log.warning "Raising web_concurrency to 1."
+  WEB_CONCURRENCY=1
+fi
+
+printf '%s' "$WEB_CONCURRENCY"                                     > /var/run/s6/container_environment/WEB_CONCURRENCY
+printf '%s' "$SIDEKIQ_EMBEDDED"                                    > /var/run/s6/container_environment/SIDEKIQ_EMBEDDED
+printf '%s' "$(bashio::config 'web_threads' '5')"                  > /var/run/s6/container_environment/RAILS_MAX_THREADS
+printf '%s' "$(bashio::config 'postgres_jit' 'true')"               > /var/run/s6/container_environment/PG_JIT
+printf '%s' "$(bashio::config 'postgres_parallel_workers' '2')"     > /var/run/s6/container_environment/PG_PARALLEL_WORKERS
+printf '%s' "$(bashio::config 'postgres_shared_buffers_mb' '256')"  > /var/run/s6/container_environment/PG_SHARED_BUFFERS_MB
+printf '%s' "$(bashio::config 'postgres_work_mem_mb' '16')"         > /var/run/s6/container_environment/PG_WORK_MEM_MB
+
 # DOMAIN is what Dawarich uses to build absolute URLs in mails (Devise unlock and
 # password-reset instructions). Unset, rendering those mails raises "Missing host
 # to link to!" and the request 500s — which is what a locked-out account hits on

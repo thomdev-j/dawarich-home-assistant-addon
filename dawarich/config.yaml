@@ -1,5 +1,5 @@
 name: Dawarich
-version: "1.24.0-1"
+version: "1.24.0-2"
 slug: dawarich
 description: Self-hosted location tracking — Google Timeline alternative
 url: https://github.com/thomdev-j/dawarich-home-assistant-addon
@@ -35,6 +35,13 @@ options:
   time_zone: "Etc/UTC"
   application_hosts: "homeassistant.local,localhost"
   background_processing_concurrency: 5
+  web_concurrency: 2
+  web_threads: 5
+  embedded_sidekiq: false
+  postgres_jit: true
+  postgres_parallel_workers: 2
+  postgres_shared_buffers_mb: 256
+  postgres_work_mem_mb: 16
   admin_email: "admin@dawarich.local"
   admin_password: "changemeplease"
   ha_tracked_entities: ""
@@ -56,6 +63,13 @@ schema:
   time_zone: str
   application_hosts: str
   background_processing_concurrency: "int(1,20)"
+  web_concurrency: "int(0,16)"
+  web_threads: "int(1,16)"
+  embedded_sidekiq: bool
+  postgres_jit: bool
+  postgres_parallel_workers: "int(0,8)"
+  postgres_shared_buffers_mb: "int(16,4096)"
+  postgres_work_mem_mb: "int(1,1024)"
   admin_email: str
   admin_password: str
   ha_tracked_entities: str
