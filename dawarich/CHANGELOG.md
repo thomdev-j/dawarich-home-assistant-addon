@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.24.0-2
+
+- Add opt-in resource tuning for small hosts. `web_concurrency` and `web_threads` set Puma's process and thread counts; the defaults (`2` × `5`) are what the add-on started before, but on a Raspberry Pi `web_concurrency: 1` removes a whole Rails heap. Puma's process count was never set, so it silently took upstream's default of 2 — two full copies of the app, each drifting to its own heap within minutes of boot
+- Add `embedded_sidekiq` (default `false`). Turning it on runs the background workers inside the web process and leaves the separate Sidekiq service idle, removing one Ruby VM — around 150 MB. Each Puma worker runs its own set of job threads, and with `web_concurrency: 0` upstream starts them once in the single process
+- Add `postgres_jit`, `postgres_parallel_workers`, `postgres_shared_buffers_mb` and `postgres_work_mem_mb`. PostgreSQL 17 compiles expressions with LLVM once a plan is expensive enough, and parallel workers each get their own `work_mem`, so an hourly stats run can spike by several hundred MB on a 2 GB host. The defaults (`true`, `2`, `256`, `16`) are exactly what the add-on passed before
+- The web service now logs the Puma worker and thread counts it starts with, so the settings can be confirmed from the log
+- The database connection pool stays at upstream's 10 per process unless `web_threads` or `embedded_sidekiq` is changed. Both set `RAILS_MAX_THREADS`, which sizes Puma's threads and the pool at once; the separate Sidekiq service always keeps 10
+- No configuration changes are needed on upgrade, and nothing above is enabled by default
+
 ## 1.24.0-1
 
 - Upgrade base image to Dawarich [1.16.0](https://github.com/Freika/dawarich/releases/tag/1.16.0), [1.17.0](https://github.com/Freika/dawarich/releases/tag/1.17.0), [1.18.0](https://github.com/Freika/dawarich/releases/tag/1.18.0), [1.18.1](https://github.com/Freika/dawarich/releases/tag/1.18.1), [1.19.0](https://github.com/Freika/dawarich/releases/tag/1.19.0), [1.20.0](https://github.com/Freika/dawarich/releases/tag/1.20.0), [1.20.1](https://github.com/Freika/dawarich/releases/tag/1.20.1), [1.21.0](https://github.com/Freika/dawarich/releases/tag/1.21.0), [1.22.0](https://github.com/Freika/dawarich/releases/tag/1.22.0), [1.23.0](https://github.com/Freika/dawarich/releases/tag/1.23.0) and [1.24.0](https://github.com/Freika/dawarich/releases/tag/1.24.0). Highlights: Stats and Insights merged into one page, achievements, a Home with automatic trip detection, geofence webhooks, local times in the Timeline, and about half the idle memory. Dawarich now runs on Ruby 4.0

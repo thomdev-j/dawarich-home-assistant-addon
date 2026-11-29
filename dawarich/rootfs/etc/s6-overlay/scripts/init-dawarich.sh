@@ -30,6 +30,38 @@ printf '%s' "$(bashio::config 'time_zone')" > /var/run/s6/container_environment/
 printf '%s' "$(bashio::config 'application_hosts')" > /var/run/s6/container_environment/APPLICATION_HOSTS
 printf '%s' "$(bashio::config 'background_processing_concurrency')" > /var/run/s6/container_environment/BACKGROUND_PROCESSING_CONCURRENCY
 
+# --- Resource tuning ---
+# Every default below reproduces what the add-on did before these options
+# existed: the same processes, the same PostgreSQL flags and the same database
+# pool.
+WEB_CONCURRENCY="$(bashio::config 'web_concurrency' '2')"
+SIDEKIQ_EMBEDDED="$(bashio::config 'embedded_sidekiq' 'false')"
+WEB_THREADS="$(bashio::config 'web_threads' '5')"
+
+# Puma reads RAILS_MAX_THREADS for its thread count (5 when unset), and upstream
+# config/database.yml sizes the ActiveRecord pool from the same variable (10
+# when unset). The add-on never set it, so every Rails process has had a pool of
+# 10. Writing the default of 5 would halve that pool for everyone, and Sidekiq
+# runs up to 20 threads. So the variable is set only once one of the two options
+# that need it moves off its default, and svc-sidekiq drops it again.
+#
+# Embedded Sidekiq threads draw from the web process's pool, so with them on the
+# value covers both. Puma then runs that many threads too; the two counts cannot
+# be decoupled without patching the image.
+if [ "$SIDEKIQ_EMBEDDED" = "true" ]; then
+  printf '%s' "$(( WEB_THREADS + $(bashio::config 'background_processing_concurrency' '5') ))" \
+    > /var/run/s6/container_environment/RAILS_MAX_THREADS
+elif [ "$WEB_THREADS" != "5" ]; then
+  printf '%s' "$WEB_THREADS" > /var/run/s6/container_environment/RAILS_MAX_THREADS
+fi
+
+printf '%s' "$WEB_CONCURRENCY"                                     > /var/run/s6/container_environment/WEB_CONCURRENCY
+printf '%s' "$SIDEKIQ_EMBEDDED"                                    > /var/run/s6/container_environment/SIDEKIQ_EMBEDDED
+printf '%s' "$(bashio::config 'postgres_jit' 'true')"               > /var/run/s6/container_environment/PG_JIT
+printf '%s' "$(bashio::config 'postgres_parallel_workers' '2')"     > /var/run/s6/container_environment/PG_PARALLEL_WORKERS
+printf '%s' "$(bashio::config 'postgres_shared_buffers_mb' '256')"  > /var/run/s6/container_environment/PG_SHARED_BUFFERS_MB
+printf '%s' "$(bashio::config 'postgres_work_mem_mb' '16')"         > /var/run/s6/container_environment/PG_WORK_MEM_MB
+
 # DOMAIN is what Dawarich uses to build absolute URLs in mails (Devise unlock and
 # password-reset instructions). Unset, rendering those mails raises "Missing host
 # to link to!" and the request 500s — which is what a locked-out account hits on

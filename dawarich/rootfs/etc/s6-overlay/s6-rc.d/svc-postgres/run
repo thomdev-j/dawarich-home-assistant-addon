@@ -4,8 +4,20 @@
 # On the SD cards and USB SSDs most Home Assistant hosts run on, that fsync burst
 # stalls the whole disk for seconds. Durability does not depend on it: a commit is
 # made safe by the WAL, and a checkpoint only bounds crash recovery.
+#
+# The sizes come from the add-on options, whose schema bounds them to plain
+# integers, so they need no parsing here.
+
+# PostgreSQL 17 compiles expressions with LLVM once a plan is estimated to cost
+# more than jit_above_cost (100000). The hourly stats jobs easily cross that, and
+# the compile itself allocates hundreds of MB for the duration on aarch64 — a
+# spike that has nothing to do with the query's real cost.
+PG_JIT_FLAGS=""
+[ "${PG_JIT:-true}" = "false" ] && PG_JIT_FLAGS="-c jit=off"
+
 exec su - postgres -c "PATH=/usr/lib/postgresql/17/bin:\$PATH postgres -D /data/postgres -k /run/postgresql \
-  -c shared_buffers=256MB \
-  -c work_mem=16MB \
+  -c shared_buffers=${PG_SHARED_BUFFERS_MB:-256}MB \
+  -c work_mem=${PG_WORK_MEM_MB:-16}MB \
   -c effective_cache_size=512MB \
+  -c max_parallel_workers_per_gather=${PG_PARALLEL_WORKERS:-2} ${PG_JIT_FLAGS} \
   -c checkpoint_timeout=30min"

@@ -1,5 +1,14 @@
 #!/usr/bin/with-contenv bash
 
+# With embedded_sidekiq the workers live inside the Puma process and this service
+# has nothing to do. It stays defined rather than being dropped from the s6
+# bundle, so turning the option back off needs only a restart, and it parks
+# instead of exiting so that s6 does not restart it in a loop.
+if [ "${SIDEKIQ_EMBEDDED:-false}" = "true" ]; then
+  echo "embedded_sidekiq is on — background jobs run in the web process; this service is idle."
+  exec sleep infinity
+fi
+
 # Wait for PostgreSQL to be ready
 until pg_isready -h localhost -p 5432 -U postgres -q; do
   sleep 1
@@ -30,6 +39,11 @@ if [ ! -f "$DB_READY_MARKER" ]; then
 fi
 
 cd /var/app
+
+# RAILS_MAX_THREADS sizes the web process (see init-dawarich.sh). Unset here, the
+# standalone worker keeps the pool of 10 upstream database.yml has always given
+# it, whatever web_threads is.
+unset RAILS_MAX_THREADS
 
 CONCURRENCY=$(cat /var/run/s6/container_environment/BACKGROUND_PROCESSING_CONCURRENCY)
 exec bundle exec sidekiq -c "${CONCURRENCY:-5}"

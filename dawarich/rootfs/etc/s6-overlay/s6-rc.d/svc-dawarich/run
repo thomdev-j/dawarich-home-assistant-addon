@@ -226,4 +226,9 @@ if [ ! -f /data/dawarich/.assets_precompiled ] || [ "$DAWARICH_VERSION_CHANGED" 
   touch /data/dawarich/.assets_precompiled
 fi
 
+echo "Puma: ${WEB_CONCURRENCY:-2} worker(s) × ${RAILS_MAX_THREADS:-5} thread(s)"
+if [ "${SIDEKIQ_EMBEDDED:-false}" = "true" ]; then
+  echo "Sidekiq: embedded in the web process (${BACKGROUND_PROCESSING_CONCURRENCY:-5} threads)"
+fi
+
 exec bundle exec rails server -b 0.0.0.0 -p 3000
