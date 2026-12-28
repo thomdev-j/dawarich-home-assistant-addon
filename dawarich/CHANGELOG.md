@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.26.6-1
+
+- Upgrade base image to Dawarich [1.25.0](https://github.com/Freika/dawarich/releases/tag/1.25.0), [1.26.0](https://github.com/Freika/dawarich/releases/tag/1.26.0), [1.26.1](https://github.com/Freika/dawarich/releases/tag/1.26.1), [1.26.2](https://github.com/Freika/dawarich/releases/tag/1.26.2), [1.26.3](https://github.com/Freika/dawarich/releases/tag/1.26.3), [1.26.4](https://github.com/Freika/dawarich/releases/tag/1.26.4), [1.26.5](https://github.com/Freika/dawarich/releases/tag/1.26.5) and [1.26.6](https://github.com/Freika/dawarich/releases/tag/1.26.6). Highlights include security fixes, Dawarich Wrapped, optional map matching (off by default), and fixes for missing walking-track sections
+- **Back up before upgrading and let the first boot finish.** The 1.26 migrations update region boundaries and track data. Background jobs then rebuild achievements, repair recent tracks and rename places imported from Google Timeline; expect Sidekiq and low-priority queues to stay busy for a while
+- **Existing tracks are not all rebuilt.** The walking-track fixes apply to new tracks and automatic recent repairs. Manually recalculating a year under Settings → Data processing replaces that year's tracks and removes their share links and manual segment corrections; original GPS points are preserved
+- Dawarich 1.26 no longer exposes API keys in normal web pages: the browser uses its sign-in session and CSRF token, while mobile apps and other API clients keep using API keys. The add-on already generates and persists a random `SECRET_KEY_BASE`, so upstream's placeholder-key migration does not apply
+- No add-on option changes are required. The separate Sidekiq service picks up the new `map_matching` queue from upstream's `config/sidekiq.yml`; map matching remains disabled until configured
+
 ## 1.24.0-2
 
 - Add opt-in resource tuning for small hosts. `web_concurrency` and `web_threads` set Puma's process and thread counts; the defaults (`2` × `5`) are what the add-on started before, but on a Raspberry Pi `web_concurrency: 1` removes a whole Rails heap. Puma's process count was never set, so it silently took upstream's default of 2 — two full copies of the app, each drifting to its own heap within minutes of boot

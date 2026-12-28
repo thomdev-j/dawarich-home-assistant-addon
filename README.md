@@ -1,6 +1,6 @@
 # Dawarich Home Assistant Add-on (App)
 
-**Current Dawarich version: 1.24.0** ([release notes](https://github.com/Freika/dawarich/releases/tag/1.24.0))
+**Current Dawarich version: 1.26.6** ([release notes](https://github.com/Freika/dawarich/releases/tag/1.26.6))
 
 [![HA App][ha-app-badge]][ha-app-link]
 
