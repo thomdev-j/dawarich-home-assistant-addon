@@ -154,6 +154,7 @@ the message, so check its logs rather than Dawarich's.
 
 ### Important Notes
 
+- **Some sensitive pages need direct access.** The API-key reveal and user invitation pages send `frame-ancestors 'none'` in Dawarich 1.26, so Home Assistant ingress blocks them in the sidebar. Open them through port 3000 (`http://<your-ha-ip>:3000`) or your external Dawarich URL instead
 - **`application_hosts`** must include the hostname/IP you use to access the UI, or Rails will reject requests (not needed for ingress)
 - **`secret_key_base`** is auto-generated on first start and stored in `/data/dawarich/secret_key_base` — sessions are invalidated if this file is deleted
 - **Admin user** is created on first start with the configured email/password. The password is only set on creation — changing it in the app config won't update an existing user. Use the Dawarich UI to change passwords.

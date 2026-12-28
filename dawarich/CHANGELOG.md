@@ -6,6 +6,7 @@
 - **Back up before upgrading and let the first boot finish.** The 1.26 migrations update region boundaries and track data. Background jobs then rebuild achievements, repair recent tracks and rename places imported from Google Timeline; expect Sidekiq and low-priority queues to stay busy for a while
 - **Existing tracks are not all rebuilt.** The walking-track fixes apply to new tracks and automatic recent repairs. Manually recalculating a year under Settings → Data processing replaces that year's tracks and removes their share links and manual segment corrections; original GPS points are preserved
 - Dawarich 1.26 no longer exposes API keys in normal web pages: the browser uses its sign-in session and CSRF token, while mobile apps and other API clients keep using API keys. The add-on already generates and persists a random `SECRET_KEY_BASE`, so upstream's placeholder-key migration does not apply
+- **Some sensitive pages need direct access.** The API-key reveal and user invitation pages send `frame-ancestors 'none'` in Dawarich 1.26, so Home Assistant ingress blocks them in the sidebar. Open them through port 3000 (`http://<your-ha-ip>:3000`) or your external Dawarich URL instead
 - No add-on option changes are required. The separate Sidekiq service picks up the new `map_matching` queue from upstream's `config/sidekiq.yml`; map matching remains disabled until configured
 
 ## 1.24.0-2
