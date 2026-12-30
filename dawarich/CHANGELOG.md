@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.26.6-1
+
+- Upgrade base image to Dawarich [1.25.0](https://github.com/Freika/dawarich/releases/tag/1.25.0), [1.26.0](https://github.com/Freika/dawarich/releases/tag/1.26.0), [1.26.1](https://github.com/Freika/dawarich/releases/tag/1.26.1), [1.26.2](https://github.com/Freika/dawarich/releases/tag/1.26.2), [1.26.3](https://github.com/Freika/dawarich/releases/tag/1.26.3), [1.26.4](https://github.com/Freika/dawarich/releases/tag/1.26.4), [1.26.5](https://github.com/Freika/dawarich/releases/tag/1.26.5) and [1.26.6](https://github.com/Freika/dawarich/releases/tag/1.26.6). No app option changes are needed
+- **Back up before updating and let the first start finish.** The database is migrated, so going back to 1.24.0 means restoring a backup. Afterwards, background jobs repair tracks from the last 12 months, rename places that Google Timeline imports called "Unknown", and permanently delete points that were saved without coordinates. Large histories can keep these jobs busy for a while
+- **The API-key and user invitation pages don't open in the Home Assistant sidebar.** Dawarich now forbids showing them inside another page. Open them through port 3000 (`http://<your-ha-ip>:3000`) or your external Dawarich URL. Technically, they send `frame-ancestors 'none'`, which ingress can't display
+- New: Dawarich Wrapped, a travel passport for your year, opened from the yearly digest
+- New: a "Regular routes" card in Insights, showing trips you make again and again
+- New: import and sync location history from OwnTracks Recorder, GeoPulse or Reitti under Settings → Integrations
+- New: merge automatically detected trips, hide possible duplicate places you don't want to merge, and use Dawarich in Russian
+- New: optional map matching, which compares a track with the roads and paths it followed. It is off by default; turning it on sends your coordinates, including those inside privacy zones, to the matching service you choose
+- Fix walks and rides losing sections near stops, in short loops or at slow speeds. This applies to new tracks and the automatic repair. To fix older ones, recalculate a year under Settings → Data processing with "Tracks only". **That replaces all of that year's tracks and removes their share links and manual corrections**; your GPS points are kept
+- Fix visits keeping their old duration after their start or end time was edited, including visits edited before this update
+- Security: Dawarich's web pages no longer contain your API key and use your sign-in session instead. The mobile apps, the HA tracker and your own scripts keep using the API key as before. The update also brings Ruby 4.0.10 and fixes for several security advisories in bundled libraries
+- File uploads are now limited to 2 GiB per file, and to 4 GiB or 1,000 files per account in 24 hours
+
 ## 1.24.0-2
 
 - Add opt-in resource tuning for small hosts. `web_concurrency` and `web_threads` set Puma's process and thread counts; the defaults (`2` × `5`) are what the add-on started before, but on a Raspberry Pi `web_concurrency: 1` removes a whole Rails heap. Puma's process count was never set, so it silently took upstream's default of 2 — two full copies of the app, each drifting to its own heap within minutes of boot
